@@ -29,11 +29,11 @@ npm init -y
 We will start by setting up [TypeScript](https://www.typescriptlang.org/). We can bootstrap this by running:
 
 ```shell
-npm install typescript@3.9.5 --save-dev
+npm install typescript@3.9.5 @types/chrome@0.0.114 --save-dev
 node_modules/.bin/tsc --init
 ```
 
-This will generate a `tsconfig.json` file with most of the relevant TypeScript settings. This will allow us to compile TypeScript code to JavaScript.
+This will generate a `tsconfig.json` file with most of the relevant TypeScript settings. This will allow us to compile TypeScript code to JavaScript. It also installs some types for Chrome extension APIs, which will be useful later.
 
 ### Add some TypeScript
 
@@ -153,11 +153,13 @@ One last file is the Chrome extension manifest. This includes metadata about the
 
   "background": {
     "scripts": [ "background.js" ]
-  }
+  },
+
+  "content_security_policy": "script-src 'self' 'unsafe-eval'; object-src 'self';"
 }
 ```
 
-This includes the name and version info for the extension, as well as tells Chrome to display `popup.html` when the user clicks the extension icon, and to load `background.js` as a background script.
+This includes the name and version info for the extension, as well as tells Chrome to display `popup.html` when the user clicks the extension icon, and to load `background.js` as a background script. It also includes a [Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP) for the extension. This is as secure as it can be with the **very** notable exception that `eval()` is allowed. This is necessary for protocol buffers that we will add later, as they require the use of `eval()`.
 
 ### Executing a build
 
