@@ -211,3 +211,149 @@ You should now be at [getting-started/checkpoint-1](https://github.com/dgp1130/b
 ```shell
 git checkout -f getting-started/checkpoint-1
 ```
+
+### Install Dependencies
+
+BXPB has two packages to use:
+* [`@bxpb/protoc-plugin`](https://www.npmjs.com/package/@bxpb/protoc-plugin) - The `protoc` compiler plugin which converts `.proto` files to BXPB clients and services.
+* [`@bxpb/runtime`](https://www.npmjs.com/package/@bxpb/runtime) - A common runtime used by generated code.
+
+We'll need both of these packages, but `@bxpb/protoc-plugin` is only needed at build-time, so that can just be dev dependency.
+
+```shell
+npm install @bxpb/protoc-plugin@1.0.0 --save-dev
+npm install @bxpb/runtime@1.0.0 --save
+```
+
+As of `1.0.0`, `@bxpb/runtime` is only used as an implementation detail of the generated code, so we won't be using it directly. However it does need to be installed for generated code to use.
+
+You'll also need an instance of [`protoc`](https://github.com/protocolbuffers/protobuf/releases), the protocol buffer compiler that actually compiles `.proto` files. `@bxpb/protoc-plugin` is merely a plugin to this compiler. If you are already using protocol buffers and have an existing process for installing and calling `protoc` in your project, you can likely use that. If not, the easiest way to get started for a new project is to use the one in [`grpc-tools`](https://www.npmjs.com/package/grpc-tools).
+
+```shell
+# If you don't already have `protoc` installed...
+npm install grpc-tools@1.9.0 --save-dev
+```
+
+This provides the `grpc_tools_node_protoc` binary, which is just `protoc` with an extra plugin baked in (that we don't need but there's no good way to get rid of it).
+
+`protoc` has built-in functionality for generating JavaScript, however it does **not** have direct support for TypeScript. Instead, we'll need another plugin to generate `.d.ts` files for protocol buffers. In this example, we'll use [`grpc_tools_node_protoc_ts`](https://www.npmjs.com/package/grpc_tools_node_protoc_ts) to accomplish this.
+
+```shell
+npm install grpc_tools_node_protoc_ts@4.0.0 --save-dev
+```
+
+Now that all the dependencies are installed, let's make some protos!
+
+### The Service Definition
+
+We need to define a new `.proto` file with the service we want to call. Like all developers, we just want to say "Hello" to anyone who asks so we'll create a `greeter.proto` file which defines a `Greeter` service, with a single RPC method: `Greet`. This accepts a request which includes a `name`, and responds with a `message` that contains `"Hello, ${name}!"`.
+
+The [language guide](https://developers.google.com/protocol-buffers/docs/proto3) provides more information about the proto syntax and other features, which are outside the scope of this tutorial.
+
+```proto
+// greeter.proto
+
+syntax = "proto3";
+
+message GreetRequest {
+    string name = 1;  // Name to greet.
+}
+
+message GreetResponse {
+    string message = 1; // "Hello, ${name}!"
+}
+
+service Greeter {
+    rpc Greet(GreetRequest) returns (GreetResponse) {}
+}
+```
+
+Now we've got a proto file, time to build it!
+
+### Building Protos with BXPB
+
+The most straightforward way to build the proto is with the command:
+
+```shell
+node_modules/.bin/grpc_tools_node_protoc \
+    --js_out=import_style=commonjs,binary:proto/ \
+    --plugin=protoc-gen-ts=node_modules/.bin/protoc-gen-ts --ts_out=proto/ \
+    --plugin=protoc-gen-bxpb=node_modules/.bin/bxpb-protoc-plugin --bxpb_out=proto/ \
+    greeter.proto
+```
+
+This will compile `greeter.proto` into all the JavaScript and TypeScript needed for BXPB and output it the `proto/` directory. There's a lot in there, so let's break down the components:
+
+```
+node_modules/.bin/grpc_tools_node_protoc
+```
+
+This just invokes the compiler installed from `grpc-tools`. If you already have an install of `protoc`, then you can use that here instead.
+
+```
+--js_out=import_style=commonjs,binary:proto/
+```
+
+This tells the compiler to build JavaScript. It tells it to use CommonJS (as opposed to Closure modules) and to output the corresponding JavaScript to the `proto/` directory.
+
+```
+--plugin=protoc-gen-ts=node_modules/.bin/protoc-gen-ts --ts_out=proto/
+```
+
+This includes the plugin from `grpc_tools_node_protoc_ts` which generates TypeScript definitions for the generated JavaScript code. It also outputs to the `proto/` directory.
+
+```
+--plugin=protoc-gen-bxpb=node_modules/.bin/bxpb-protoc-plugin --bxpb_out=proto/
+```
+
+This includes the plugin from `@bxpb/protoc-plugin` which generates JavaScript and TypeScript needed specifically for BXPB. It also outputs to the `proto/` directory.
+
+```
+greeter.proto
+```
+
+This simply provides the list of files to compile. In this case, we're only compiling the one file, but you could easily expand this to `my_super_cool_proto_files/*.proto`.
+
+After running this command, nothing should actually print. But instead you should notice a number of files present in the `proto/` subdirectory. All of these files have the `greeter_` prefix from the `greeter.proto` file name they originated from.
+
+* `greeter_bxclients.js` - Client code to use when calling a BXPB service.
+* `greeter_bxclients.d.ts` - TypeScript definitions for `greeter_bxclients.js`.
+* `greeter_bxdescriptors.js` - Metadata for the compiled proto service. This is mostly an implementation detail of BXPB, and should never be used directly.
+* `greeter_bxdescriptors.d.ts` - TypeScript definitions for `greeter_bxdescriptors.js`.
+* `greeter_bxservices.js` - Service code to use when implementing a BXPB service.
+* `greeter_bxservices.d.ts` - TypeScript definitions for `greeter_bxservices.js`.
+* `greeter_grpc_pb.d.ts` - If you used `grpc_tools_node_protoc`, this file will also be present as that includes a gRPC-specific plugin. This file isn't actually used by BXPB and isn't needed.
+* `greeter_pb.js` - The core JavaScript of the `GreetRequest` and `GreetResponse` objects. Generated by the built-in JavaScript support in `protoc`.
+* `greeter_pb.d.ts` - TypeScript definitions for `greeter_pb.js`. Generated by `grpc_tools_node_protoc_ts`.
+
+Since all the files in the `proto/` directory are generated, you should also ignore this directory in your version control system.
+
+We can integrate proto compilation into the build pipeline by simply updating NPM scripts in your `package.json` with this new command:
+
+```jsonc
+// package.json
+
+{
+  // ...
+  "scripts": {
+    "build": "npm run -s build-proto && npm run -s build-extension",
+    "build-proto": "rm -rf proto/ && mkdir -p proto/ && grpc_tools_node_protoc --js_out=import_style=commonjs,binary:proto/ --plugin=protoc-gen-ts=node_modules/.bin/protoc-gen-ts --ts_out=proto/ --plugin=protoc-gen-bxpb=node_modules/.bin/bxpb-protoc-plugin --bxpb_out=proto/ greeter.proto",
+    "build-extension": "rollup --config && cp manifest.json popup.html build/"
+  },
+  // ...
+}
+```
+
+Now simply calling `npm run build` will compile the protobuf and then run the normal TypeScript build with Rollup. Next step is to actually implement the service.
+
+You can compare your set up to [getting-started/checkpoint-2](https://github.com/dgp1130/bxpb/commit/TBD) to verify correctness.
+
+## Implementing the Service
+
+You should now be at [getting-started/checkpoint-2](https://github.com/dgp1130/bxpb/commit/TBD). If you want to skip the previous steps, you can use:
+
+```shell
+git checkout -f getting-started/checkpoint-2
+```
+
+TODO: Fix commit hashes.
