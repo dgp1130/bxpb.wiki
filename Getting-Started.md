@@ -1,10 +1,8 @@
 This tutorial will show you how to get started with BXPB by:
 
 1. [Creating a new Chrome extension project with a popup window and background script.](#create-a-chrome-extension)
-1. [Setting up BXPB](#set-up-bxpb).
-1. Defining a simple service using Protocol Buffers.
-1. Implementing the service in the background script.
-1. Calling the service from the popup window.
+1. [Setting up BXPB and defining and building your protobuf service.](#set-up-bxpb).
+1. [Implementing the service in the background script and calling the service from the popup window.](#implementing-and-calling-the-service)
 
 This tutorial assumes you have basic familiarity with [NodeJS](https://nodejs.org/), [NPM](https://www.npmjs.com/), [Git](https://git-scm.com/), and [protocol buffers](https://developers.google.com/protocol-buffers). It also assumes that you already have Node and NPM installed on your system. The example uses Unix shell script, which should work for most Unix/Linux and MacOS systems. Windows users may need to tweak some of the commands. Versions are pinned in this example for consistency, later versions of dependencies may work, but have not been fully tested.
 
@@ -348,12 +346,88 @@ Now simply calling `npm run build` will compile the protobuf and then run the no
 
 You can compare your set up to [getting-started/checkpoint-2](https://github.com/dgp1130/bxpb/commit/TBD) to verify correctness.
 
-## Implementing the Service
+## Implementing and Calling the Service
 
 You should now be at [getting-started/checkpoint-2](https://github.com/dgp1130/bxpb/commit/TBD). If you want to skip the previous steps, you can use:
 
 ```shell
 git checkout -f getting-started/checkpoint-2
 ```
+
+### Implementing the Service
+
+We want to run `Greeter` in the background script and allow clients to send requests to it. Update `background.ts` to include:
+
+```typescript
+// background.ts
+
+import { serveGreeter } from './proto/greeter_bxservices';
+import { GreetRequest, GreetResponse } from './proto/greeter_pb';
+
+console.log('I am the background script!');
+
+// Run `Greeter`, listening for requests using the `onMessage` event.
+serveGreeter(chrome.runtime.onMessage, {
+    // Handle a client request for the `Greet()` method.
+    async Greet(req: GreetRequest): Promise<GreetResponse> {
+        console.log(`Received request for name: "${req.getName()}"`);
+
+        const res = new GreetResponse();
+        res.setMessage(req.getName());
+        return res;
+    },
+});
+```
+
+This provides an implementation of all the `Greeter` RPCs. In this case, only `Greet()` needs to be implemented. It listens to `chrome.runtime.onMessage` for requests from clients. When a message is received, it is decoded to a request and the desired service and method are identified. BXPB will then call the appropriate function on user code, serializing/deserializing the protocol buffers for you. Note that we are importing `serveGreeter()` from the generated `proto/greeter_bxservices` files. This is all that is required in the background script.
+
+### Calling the Service
+
+Now that the service is implemented, we just need to call it from the popup!
+
+In `popup.ts`, add the following:
+
+```typescript
+// popup.ts
+
+import { GreeterClient } from './proto/greeter_bxclients';
+import { GreetRequest } from './proto/greeter_pb';
+
+console.log('I am the popup!');
+
+// An immediately-invoked function expression (IIFE) to get an asynchronous context to use `await`.
+(async () => {
+    // Create a client which sends a message that will trigger `chrome.runtime.onMessage`.
+    const client = new GreeterClient(chrome.runtime.sendMessage);
+
+    const req = new GreetRequest();
+    req.setName('Dave');
+    
+    // Send the RPC and get the response.
+    const res = await client.Greet(req);
+
+    console.log(`Message from background script: "${res.getMessage()}"`);
+})();
+```
+
+This script imports `GreeterClient` from the generated `proto/greeter_bxclients` files and creates an IIFE to get an asynchronous context. It then creates the `GreeterClient` using `chrome.runtime.sendMessage` to send requests to the service. We then build a request by providing a name, calling the `Greet()` RPC, and `await`-ing the response. The message passing APIs are asynchronous, so all the RPCs of a service will return [`Promise`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise) objects that resolve to the RPC response type. We then read the message field of the response and print it out to the console.
+
+The combination of `chrome.runtime.sendMessage` on the client and `chrome.runtime.onMessage` on the service are important, because they are two separate ends of the same message passing channel in Chrome extensions. There are other channels like `chrome.runtime.sendMessageExternal` and `chrome.runtime.onMessageExternal` which fulfill the same contract which are also compatible. The important part is that the two channels agree with each other. A client sending messages with `chrome.runtime.sendMessage` to a service listening on `chrome.runtime.onMessageExternal` won't be able to communicate with each other.
+
+### Checking the Result
+
+You can test this out by running `npm run build` and then re-installing the Chrome extension [like so](#installing-the-extension). Click on the popup window and then open the inspector to see the console logs of the popup and background script.
+
+![Viewing the console logs of the final build.](/res/getting-started/final-result.png)
+
+## Mission Accomplished!
+
+You should now be at [getting-started/checkpoint-3](https://github.com/dgp1130/bxpb/commit/a0fdc8afd3c2d5b243fd9c7caf8bcf0b68244334). If you want to skip the previous steps, you can use:
+
+```shell
+git checkout -f getting-started/checkpoint-3
+```
+
+Now we have a service implemented in `background.ts` and being called from `popup.ts`. This can be expanded to include more methods which include even more functionality. Other clients can also call the service, such as content scripts or DevTools panels. Hopefully this can make cross-context communication in Chrome extensions much easier to implement and maintain.
 
 TODO: Fix commit hashes.
