@@ -373,7 +373,7 @@ serveGreeter(chrome.runtime.onMessage, {
         console.log(`Received request for name: "${req.getName()}"`);
 
         const res = new GreetResponse();
-        res.setMessage(req.getName());
+        res.setMessage(`Hello, ${req.getName()}!`);
         return res;
     },
 });
