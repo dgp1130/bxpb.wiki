@@ -418,7 +418,7 @@ The combination of `chrome.runtime.sendMessage` on the client and `chrome.runtim
 
 You can test this out by running `npm run build` and then re-installing the Chrome extension [like so](#installing-the-extension). Click on the popup window and then open the inspector to see the console logs of the popup and background script.
 
-![Viewing the console logs of the final build.](/res/getting-started/final-result.png)
+![Viewing the console logs of the final build.](res/getting-started/final-result.png)
 
 ## Mission Accomplished!
 
