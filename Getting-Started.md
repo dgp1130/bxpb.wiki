@@ -1,3 +1,5 @@
+**NOTE: BXPB is currently shut down, unmaintained, and not suitable for production use!** See [the current status](https://github.com/dgp1130/bxpb#status) for more information.
+
 This tutorial will show you how to get started with BXPB by:
 
 1. [Creating a new Chrome extension project with a popup window and background script.](#create-a-chrome-extension)
