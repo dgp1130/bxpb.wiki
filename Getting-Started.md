@@ -200,11 +200,11 @@ This is all one-time set up for the extension. Going forward, any changes to sou
 
 Now we have a basic Chrome extension which can be built locally and installed! So far, all this configuration is fairly unrelated to BXPB itself, but necessary to have a usable extension to add it to.
 
-You can compare your set up to [getting-started/checkpoint-1](https://github.com/dgp1130/bxpb/commit/a0fdc8afd3c2d5b243fd9c7caf8bcf0b68244334) to verify correctness.
+You can compare your set up to [getting-started/checkpoint-1](https://github.com/dgp1130/bxpb/compare/getting-started/checkpoint-0...getting-started/checkpoint-1) to verify correctness.
 
 ## Set up BXPB
 
-You should now be at [getting-started/checkpoint-1](https://github.com/dgp1130/bxpb/commit/a0fdc8afd3c2d5b243fd9c7caf8bcf0b68244334). If you want to skip the previous steps, you can use:
+You should now be at [getting-started/checkpoint-1](https://github.com/dgp1130/bxpb/commits/getting-started%2Fcheckpoint-1). If you want to skip the previous steps, you can use:
 
 ```shell
 git checkout -f getting-started/checkpoint-1
@@ -344,11 +344,11 @@ We can integrate proto compilation into the build pipeline by simply updating NP
 
 Now simply calling `npm run build` will compile the protobuf and then run the normal TypeScript build with Rollup. Next step is to actually implement the service.
 
-You can compare your set up to [getting-started/checkpoint-2](https://github.com/dgp1130/bxpb/commit/TBD) to verify correctness.
+You can compare your set up to [getting-started/checkpoint-2](https://github.com/dgp1130/bxpb/compare/getting-started/checkpoint-1...getting-started/checkpoint-2) to verify correctness.
 
 ## Implementing and Calling the Service
 
-You should now be at [getting-started/checkpoint-2](https://github.com/dgp1130/bxpb/commit/TBD). If you want to skip the previous steps, you can use:
+You should now be at [getting-started/checkpoint-2](https://github.com/dgp1130/bxpb/commits/getting-started%2Fcheckpoint-2). If you want to skip the previous steps, you can use:
 
 ```shell
 git checkout -f getting-started/checkpoint-2
@@ -420,14 +420,14 @@ You can test this out by running `npm run build` and then re-installing the Chro
 
 ![Viewing the console logs of the final build.](res/getting-started/final-result.png)
 
+You can compare your set up to [getting-started/checkpoint-3](https://github.com/dgp1130/bxpb/compare/getting-started/checkpoint-2...getting-started/checkpoint-3) to verify correctness.
+
 ## Mission Accomplished!
 
-You should now be at [getting-started/checkpoint-3](https://github.com/dgp1130/bxpb/commit/a0fdc8afd3c2d5b243fd9c7caf8bcf0b68244334). If you want to skip the previous steps, you can use:
+You should now be at [getting-started/checkpoint-3](https://github.com/dgp1130/bxpb/commits/getting-started%2Fcheckpoint-3). If you want to skip the previous steps, you can use:
 
 ```shell
 git checkout -f getting-started/checkpoint-3
 ```
 
 Now we have a service implemented in `background.ts` and being called from `popup.ts`. This can be expanded to include more methods which include even more functionality. Other clients can also call the service, such as content scripts or DevTools panels. Hopefully this can make cross-context communication in Chrome extensions much easier to implement and maintain.
-
-TODO: Fix commit hashes.
